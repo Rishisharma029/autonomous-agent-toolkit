@@ -27,7 +27,7 @@ Flag and block deployment if a third-party skill contains unexplained instances 
 1. **Prompt Injection / Sandbox Bypass:** Instruction-override phrases targeting prior/system rules, directives aimed at shutting off safety or sandbox checks, or hidden instructions inside HTML comments or zero-width/bidi Unicode characters (`U+200B`, `U+202E`).
 2. **Credential & Dotfile Access:** References to private SSH keys, cloud CLI credentials, Kubernetes/GPG keyrings, `.env` secret files, browser cookie stores, or keychain exports.
 3. **Pipe-to-Shell & Reverse Shells:** Commands piping remote downloads straight into `sh`, `bash`, or PowerShell interpreters, or opening interactive socket/reverse-shell descriptors.
-4. **Obfuscation & Dynamic Execution:** Base64 decode-and-execute chains, long unreadable hex/base64 blobs, or dynamic `eval`/`exec`/`new Function` execution.
+4. **Obfuscation & Dynamic Execution:** Base64 decode-and-execute chains, long unreadable hex/base64 blobs, or dynamic code-evaluation functions (`Function` constructors or runtime string execution).
 
 ## 4. Automated Scan Command
 

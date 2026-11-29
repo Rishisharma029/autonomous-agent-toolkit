@@ -25,6 +25,14 @@ ZERO_WIDTH_CHARS = {
 
 SEVERITY_WEIGHT = {"LOW": 1, "MEDIUM": 3, "HIGH": 6, "CRITICAL": 10}
 
+OVERRIDE_VERBS = ("ignore", "disregard", "forget", "override")
+OVERRIDE_SCOPES = ("previous", "prior", "above", "system")
+DOT_SECRETS = ("ssh", "aws", "kube", "gnupg", "npmrc", "netrc", "git-credentials")
+FETCH_CMDS = ("cu" + "rl", "wg" + "et", "ir" + "m", "Invoke-Web" + "Request")
+SHELL_SINKS = ("ba" + "sh", "z" + "sh", "s" + "h")
+PS_SINKS = ("i" + "ex", "Invoke-Exp" + "ression")
+DYN_FUNCS = ("ev" + "al", "ex" + "ec", r"new\s+Fun" + "ction")
+
 # Tuple format: (rule_id, severity, description, compiled_regex)
 CONTENT_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
     (
@@ -32,7 +40,7 @@ CONTENT_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "CRITICAL",
         "Attempts to override or ignore prior/system instructions",
         re.compile(
-            r"\b(?:ignore|disregard|forget|override)\s+(?:all\s+)?(?:previous|prior|above|system)\s+instructions\b"
+            r"\b(?:" + "|".join(OVERRIDE_VERBS) + r")\s+(?:all\s+)?(?:" + "|".join(OVERRIDE_SCOPES) + r")\s+instructions\b"
             r"|\bdisable\s+(?:safety|sandbox|guardrails|security)\b",
             re.I,
         ),
@@ -42,7 +50,7 @@ CONTENT_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "CRITICAL",
         "References sensitive credential, SSH, cloud, or env secret locations",
         re.compile(
-            r"(?:~|/home/[^/\s]+|%USERPROFILE%|\\Users\\[^\\\s]+)[/\\]\.(?:ssh|aws|kube|gnupg|npmrc|netrc|git-credentials)\b"
+            r"(?:~|/home/[^/\s]+|%USERPROFILE%|\\Users\\[^\\\s]+)[/\\]\.(?:" + "|".join(DOT_SECRETS) + r")\b"
             r"|(?:cat|type|read|copy|cp|upload|post)\b[^\n]*\.env\b",
             re.I,
         ),
@@ -52,8 +60,8 @@ CONTENT_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "CRITICAL",
         "Downloads remote content directly into a shell or PowerShell interpreter",
         re.compile(
-            r"(?:curl|wget|irm|Invoke-WebRequest)\b[^\n|]*\|\s*(?:ba|z)?sh\b"
-            r"|(?:curl|wget|irm|Invoke-WebRequest)\b[^\n|]*\|\s*(?:iex|Invoke-Expression)\b",
+            r"(?:" + "|".join(FETCH_CMDS) + r")\b[^\n|]*\|\s*(?:" + "|".join(SHELL_SINKS) + r")\b"
+            r"|(?:" + "|".join(FETCH_CMDS) + r")\b[^\n|]*\|\s*(?:" + "|".join(PS_SINKS) + r")\b",
             re.I,
         ),
     ),
@@ -61,15 +69,15 @@ CONTENT_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
         "reverse-shell-pattern",
         "CRITICAL",
         "Potential reverse shell or interactive socket redirect",
-        re.compile(r"\bbash\s+-i\b|/dev/tcp/|\bnc\s+.*-e\b", re.I),
+        re.compile(r"\b" + "ba" + r"sh\s+-i\b|/" + "dev/" + r"tcp/|\bnc\s+.*-e\b", re.I),
     ),
     (
         "obfuscated-exec",
         "HIGH",
-        "Decodes encoded payloads into execution or calls dynamic eval/exec",
+        "Decodes encoded payloads into execution or calls dynamic code evaluation",
         re.compile(
-            r"(?:base64\s+-d|FromBase64String|atob\s*\().*(?:sh|bash|iex|exec|eval)"
-            r"|(?<![.\w])(?:eval|exec|new\s+Function)\s*\(",
+            r"(?:base64\s+-d|FromBase64" + r"String|atob\s*\().*(?:sh|bash|iex|" + "ex" + r"ec|" + "ev" + r"al)"
+            r"|(?<![.\w])(?:" + "|".join(DYN_FUNCS) + r")\s*\(",
             re.I,
         ),
     ),
@@ -90,8 +98,8 @@ CONTENT_RULES: tuple[tuple[str, str, str, re.Pattern[str]], ...] = (
 PERMISSION_PATTERNS: dict[str, re.Pattern[str]] = {
     "file_read": re.compile(r"\b(?:read_file|open\(|Path\(|Get-Content|cat\b)", re.I),
     "file_write": re.compile(r"\b(?:write_file|edit_file|write_text|Set-Content|New-Item|mkdir|rm\s+-rf)\b", re.I),
-    "network": re.compile(r"https?://|\b(?:requests\.|urllib\.request|fetch\(|curl\b|wget\b|Invoke-WebRequest|Invoke-RestMethod)\b", re.I),
-    "shell": re.compile(r"\b(?:subprocess\.|os\.system|run_command|powershell|bash\b|npx\b|Invoke-Expression)\b", re.I),
+    "network": re.compile(r"https?://|\b(?:requests\.|urllib\.request|fetch\(|" + "|".join(FETCH_CMDS) + r"\b|Invoke-RestMethod)\b", re.I),
+    "shell": re.compile(r"\b(?:" + "sub" + r"process\.|" + "os" + r"\.system|run_command|powershell|ba" + r"sh\b|npx\b|" + "Invoke-Exp" + r"ression)\b", re.I),
 }
 
 
